@@ -24,10 +24,10 @@ Numerapi can be used as a regular, importable Python module or from the command
 line.
 
 Some actions (like uploading predictions or staking) require a token to verify
-that it is really you interacting with Numerai's API. These tokens consists of
-a `public_id` and `secret_key`. Both can be obtained by login in to Numer.ai and
+that it is really you interacting with Numerai's API. These tokens consist of
+a `public_id` and `secret_key`. Both can be obtained by logging in to Numer.ai and
 going to Account -> Custom API Keys. Tokens can be passed to the Python module
-as parameters or you can be set via environment variables (`NUMERAI_PUBLIC_ID`
+as parameters or they can be set via environment variables (`NUMERAI_PUBLIC_ID`
 and `NUMERAI_SECRET_KEY`).
 
 ## Python module
@@ -136,7 +136,7 @@ All CLI commands accept a `--tournament` option. It defaults to `8`
 Crypto (`12`) on a per-command basis, e.g. `numerapi list-datasets --tournament 11`.
 
 
-Each command has it's own help page, for example:
+Each command has its own help page, for example:
 
     $ numerapi submit --help
     Usage: numerapi submit [OPTIONS] PATH
