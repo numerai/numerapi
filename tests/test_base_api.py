@@ -69,19 +69,47 @@ def test_download_dataset_uses_regular_download_without_filters(
         base_api.API_TOURNAMENT_URL,
         json={"data": {"dataset": dataset_url}},
     )
-    download_file = MagicMock()
-    monkeypatch.setattr(base_api.utils, "download_file", download_file)
     dest_path = str(tmp_path / "train.parquet")
+    download_file = MagicMock(return_value=dest_path)
+    monkeypatch.setattr(base_api.utils, "download_file", download_file)
 
     result = api.download_dataset("v4/train.parquet", dest_path)
 
     assert result == dest_path
-    download_file.assert_called_once_with(dataset_url, dest_path, True)
+    download_file.assert_called_once_with(dataset_url, dest_path, True, return_status=False)
 
 
 @responses.activate
+def test_download_dataset_returns_write_status(api, tmp_path):
+    dataset_url = "https://example.com/train.parquet"
+    responses.add(
+        responses.POST,
+        base_api.API_TOURNAMENT_URL,
+        json={"data": {"dataset": dataset_url}},
+    )
+    responses.add(
+        responses.GET,
+        dataset_url,
+        body=b"dataset",
+        headers={"Content-Length": "7"},
+    )
+    dest_path = tmp_path / "train.parquet"
+    assert api.download_dataset(
+        "v4/train.parquet", str(dest_path), return_status=True
+    ) == (str(dest_path), True)
+    timestamp = dest_path.stat().st_mtime_ns
+
+    assert api.download_dataset(
+        "v4/train.parquet", str(dest_path), return_status=True
+    ) == (str(dest_path), False)
+    assert dest_path.stat().st_mtime_ns == timestamp
+    assert dest_path.read_bytes() == b"dataset"
+
+
+@responses.activate
+@pytest.mark.parametrize("return_status", [False, True])
 def test_download_dataset_reads_only_filtered_parquet_data(
-    api, tmp_path, monkeypatch
+    api, tmp_path, monkeypatch, return_status
 ):
     dataset_url = "https://example.com/train.parquet"
     responses.add(
@@ -103,10 +131,10 @@ def test_download_dataset_reads_only_filtered_parquet_data(
     dest_path = str(tmp_path / "train_filtered.parquet")
 
     result = api.download_dataset(
-        "v4/train.parquet", dest_path, filters=filters
+        "v4/train.parquet", dest_path, filters=filters, return_status=return_status
     )
 
-    assert result == dest_path
+    assert result == ((dest_path, True) if return_status else dest_path)
     fsspec_open.assert_called_once_with(dataset_url, "rb")
     read_parquet.assert_called_once_with(remote_file, filters=filters)
     filtered_dataset.to_parquet.assert_called_once_with(dest_path + ".temp")
