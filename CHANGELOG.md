@@ -1,6 +1,9 @@
 # Changelog
 Notable changes to this project.
 
+## [Unreleased]
+- allow `download_dataset(return_status=True)` to report whether it wrote the destination file
+
 ## [3.1.1] - 2026-08-12
 - replace deprecated `round_model_performances_v2` Corr/MMC multiplier fields
   with the exact `payoutMultipliers` list

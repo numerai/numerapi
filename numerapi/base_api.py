@@ -183,7 +183,9 @@ class Api:
         dest_path: str | None = None,
         round_num: int | None = None,
         filters: List[Tuple] | List[List[Tuple]] | None = None,
-    ) -> str:
+        *,
+        return_status: bool = False,
+    ) -> str | tuple[str, bool]:
         """Download specified file for the given round.
 
         Args:
@@ -196,9 +198,14 @@ class Api:
                 provided, only matching Parquet data is read from the remote
                 dataset and written to ``dest_path``. See
                 :func:`pandas.read_parquet` for the supported filter syntax.
+            return_status (bool, optional): if True, return the path and a
+                boolean that indicates whether this call wrote the file.
 
         Returns:
-            str: path of the downloaded file
+            str or tuple[str, bool]: destination path by default. With
+                ``return_status=True``, the second value is False if the
+                existing file was reused and True if the file was written.
+                Filtered downloads always write the destination file.
 
         Example:
             >>> filenames = NumerAPI().list_datasets()
@@ -240,21 +247,22 @@ class Api:
 
         dataset_url = self.raw_query(query, args)["data"]["dataset"]
         if filters is None:
-            utils.download_file(
-                dataset_url, dest_path, self.show_progress_bars
+            return utils.download_file(
+                dataset_url, dest_path, self.show_progress_bars,
+                return_status=return_status,
             )
-        else:
-            temp_path = dest_path + ".temp"
-            try:
-                with fsspec.open(dataset_url, "rb") as dataset_file:
-                    dataset = pd.read_parquet(dataset_file, filters=filters)
-                dataset.to_parquet(temp_path)
-                os.replace(temp_path, dest_path)
-            except Exception:
-                if os.path.exists(temp_path):
-                    os.remove(temp_path)
-                raise
-        return dest_path
+
+        temp_path = dest_path + ".temp"
+        try:
+            with fsspec.open(dataset_url, "rb") as dataset_file:
+                dataset = pd.read_parquet(dataset_file, filters=filters)
+            dataset.to_parquet(temp_path)
+            os.replace(temp_path, dest_path)
+        except Exception:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+            raise
+        return (dest_path, True) if return_status else dest_path
 
     def set_global_data_dir(self, directory: str):
         """Set directory used for downloading files
