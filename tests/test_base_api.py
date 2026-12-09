@@ -245,6 +245,72 @@ def test_get_models(api):
 
 
 @responses.activate
+def test_get_models_signals_uses_source_tournament_with_fallback(api):
+    api.token = ("", "")
+    models_list = [
+        {
+            "name": "classic_native",
+            "id": "11111111-1111-1111-1111-111111111111",
+            "tournament": 8,
+            "sourceTournament": 8,
+        },
+        {
+            "name": "signals_pre_rehome",
+            "id": "22222222-2222-2222-2222-222222222222",
+            "tournament": 11,
+            "sourceTournament": 11,
+        },
+        {
+            "name": "signals_rehomed",
+            "id": "33333333-3333-3333-3333-333333333333",
+            "tournament": 8,
+            "sourceTournament": 11,
+        },
+        {
+            "name": "signals_legacy_omitted",
+            "id": "44444444-4444-4444-4444-444444444444",
+            "tournament": 11,
+        },
+        {
+            "name": "signals_legacy_null",
+            "id": "55555555-5555-5555-5555-555555555555",
+            "tournament": 11,
+            "sourceTournament": None,
+        },
+        {
+            "name": "crypto_native",
+            "id": "66666666-6666-6666-6666-666666666666",
+            "tournament": 12,
+            "sourceTournament": 12,
+        },
+    ]
+    data = {"data": {"account": {"models": models_list}}}
+    responses.add(responses.POST, base_api.API_TOURNAMENT_URL, json=data)
+    responses.add(responses.POST, base_api.API_TOURNAMENT_URL, json=data)
+    responses.add(responses.POST, base_api.API_TOURNAMENT_URL, json=data)
+
+    signals_models = api.get_models(tournament=11)
+    assert signals_models == {
+        "signals_pre_rehome": "22222222-2222-2222-2222-222222222222",
+        "signals_rehomed": "33333333-3333-3333-3333-333333333333",
+        "signals_legacy_omitted": "44444444-4444-4444-4444-444444444444",
+        "signals_legacy_null": "55555555-5555-5555-5555-555555555555",
+    }
+    assert "sourceTournament" in responses.calls[0].request.body.decode()
+
+    classic_models = api.get_models(tournament=8)
+    assert classic_models == {
+        "classic_native": "11111111-1111-1111-1111-111111111111",
+        "signals_rehomed": "33333333-3333-3333-3333-333333333333",
+    }
+
+    crypto_models = api.get_models(tournament=12)
+    assert crypto_models == {
+        "crypto_native": "66666666-6666-6666-6666-666666666666",
+    }
+
+
+@responses.activate
 def test_set_submission_webhook(api):
     api.token = ("", "")
     data = {
