@@ -136,3 +136,28 @@ def test_version_uses_numerapi_distribution_name(monkeypatch):
         assert numerapi.__version__ == "2.23.1"
 
     importlib.reload(numerapi)
+
+
+@patch('numerapi.NumerAPI.v3_stake_config')
+def test_v3_stake_config(mocked):
+    mocked.return_value = {"paused": False}
+    result = CliRunner().invoke(cli.v3_stake_config)
+    assert result.exit_code == 0
+    mocked.assert_called_once_with()
+
+
+@patch('numerapi.CryptoAPI.v3_stake_round')
+def test_v3_stake_round(mocked):
+    mocked.return_value = {"roundId": "4321"}
+    result = CliRunner().invoke(cli.v3_stake_round, ['4321', '--tournament', '12'])
+    assert result.exit_code == 0
+    mocked.assert_called_once_with('4321')
+    assert '"roundId": "4321"' in result.output
+
+
+@patch('numerapi.NumerAPI.v3_stake_claim')
+def test_v3_stake_claim(mocked):
+    mocked.return_value = {"proof": ["0xproof"]}
+    result = CliRunner().invoke(cli.v3_stake_claim, ['4321', 'model-id', '0xstaker'])
+    assert result.exit_code == 0
+    mocked.assert_called_once_with('4321', 'model-id', '0xstaker')
