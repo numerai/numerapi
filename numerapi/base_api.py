@@ -16,6 +16,7 @@ import requests
 from numerapi import utils
 
 API_TOURNAMENT_URL = "https://api-tournament.numer.ai"
+SIGNALS_TOURNAMENT_ID = 11
 
 
 class Api:
@@ -461,7 +462,12 @@ class Api:
         return utils.parse_float_string(data["stakeValue"])
 
     def get_models(self, tournament: int | None = None) -> Dict:
-        """Get mapping of account model names to model ids for convenience
+        """Get mapping of account model names to model ids for convenience.
+
+        For Signals (tournament 11), models are selected by
+        ``sourceTournament`` (falling back to ``tournament`` when absent) so
+        re-homed Signals models remain discoverable after the merge into
+        Classic (tournament 8).
 
         Args:
             tournament (int): ID of the tournament (optional)
@@ -481,6 +487,7 @@ class Api:
                 id
                 name
                 tournament
+                sourceTournament
               }
             }
           }
@@ -488,10 +495,18 @@ class Api:
         if tournament is None:
             tournament = self.tournament_id
         data = self.raw_query(query, authorization=True)["data"]["account"]["models"]
+
+        def matches_tournament(model: Dict) -> bool:
+            if tournament == SIGNALS_TOURNAMENT_ID:
+                source = model.get("sourceTournament")
+                effective = source if source is not None else model["tournament"]
+                return effective == tournament
+            return model["tournament"] == tournament
+
         mapping = {
             model["name"]: model["id"]
             for model in data
-            if model["tournament"] == tournament
+            if matches_tournament(model)
         }
         return mapping
 

@@ -1,6 +1,13 @@
 # Changelog
 Notable changes to this project.
 
+## [3.1.2] - 2026-12-09
+- select Signals (`tournament=11`) models in `get_models()` and
+  `SignalsAPI.get_models()` by `sourceTournament == 11` (falling back to
+  `tournament` when absent), so re-homed Signals models remain discoverable
+  after the Signals → Numerai merge (minimum `numerapi` version for the merge:
+  `3.1.2`)
+
 ## [3.1.1] - 2026-08-12
 - replace deprecated `round_model_performances_v2` Corr/MMC multiplier fields
   with the exact `payoutMultipliers` list
