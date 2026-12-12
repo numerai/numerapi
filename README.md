@@ -128,6 +128,9 @@ To get started with the cli interface, let's take a look at the help page:
         submission-filenames      Get filenames of your submissions
         submit                    Upload predictions from file.
         transactions              List all your deposits and withdrawals.
+        v3-stake-claim            Get the staking v3 claim proof of a model and...
+        v3-stake-config           Get the staking v3 contract configuration.
+        v3-stake-round            Get the staking v3 status of a round.
         version                   Installed numerapi version.
 
 
