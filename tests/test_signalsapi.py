@@ -73,3 +73,44 @@ def test_upload_predictions_df(api):
 
     assert submission_id == "12345"
     assert len(responses.calls) == 3
+
+
+@responses.activate
+def test_signals_get_models_before_and_after_rehoming(api):
+    api.token = ("", "")
+    models_list = [
+        {
+            "name": "classic_model",
+            "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "tournament": 8,
+            "sourceTournament": 8,
+        },
+        {
+            "name": "signals_before",
+            "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+            "tournament": 11,
+            "sourceTournament": 11,
+        },
+        {
+            "name": "signals_after_rehome",
+            "id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            "tournament": 8,
+            "sourceTournament": 11,
+        },
+        {
+            "name": "signals_fallback",
+            "id": "dddddddd-dddd-dddd-dddd-dddddddddddd",
+            "tournament": 11,
+        },
+    ]
+    responses.add(
+        responses.POST,
+        base_api.API_TOURNAMENT_URL,
+        json={"data": {"account": {"models": models_list}}},
+    )
+
+    assert api.get_models() == {
+        "signals_before": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        "signals_after_rehome": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+        "signals_fallback": "dddddddd-dddd-dddd-dddd-dddddddddddd",
+    }
