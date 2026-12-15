@@ -56,8 +56,14 @@ def replace(dictionary: dict, key: str, function):
         dictionary[key] = function(dictionary[key])
 
 
-def download_file(url: str, dest_path: str, show_progress_bars: bool = True):
-    """downloads a file and shows a progress bar. allow resuming a download"""
+def download_file(
+    url: str,
+    dest_path: str,
+    show_progress_bars: bool = True,
+    *,
+    return_status: bool = False,
+) -> str | tuple[str, bool]:
+    """Download a file, optionally returning whether the destination was written."""
     file_size = 0
     req = requests.get(url, stream=True, timeout=600)
     req.raise_for_status()
@@ -72,7 +78,7 @@ def download_file(url: str, dest_path: str, show_progress_bars: bool = True):
         if file_size == total_size:
             # Download complete
             logger.info("download complete")
-            return dest_path
+            return (dest_path, False) if return_status else dest_path
 
     if os.path.exists(temp_path):
         file_size = os.stat(temp_path).st_size  # File size in bytes
@@ -103,7 +109,7 @@ def download_file(url: str, dest_path: str, show_progress_bars: bool = True):
             pbar.update(len(chunk))
     # move temp file to target destination
     os.replace(temp_path, dest_path)
-    return dest_path
+    return (dest_path, True) if return_status else dest_path
 
 
 def post_with_err_handling(url: str, body: dict, headers: dict,

@@ -1,6 +1,9 @@
 # Changelog
 Notable changes to this project.
 
+## [Unreleased]
+- allow `download_dataset(return_status=True)` to report whether it wrote the destination file
+
 ## [3.1.2] - 2026-12-09
 - select Signals (`tournament=11`) models in `get_models()` and
   `SignalsAPI.get_models()` by `sourceTournament == 11` (falling back to
