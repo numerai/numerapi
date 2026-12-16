@@ -59,19 +59,23 @@ def replace(dictionary: dict, key: str, function):
 def download_file(url: str, dest_path: str, show_progress_bars: bool = True):
     """downloads a file and shows a progress bar. allow resuming a download"""
     file_size = 0
-    req = requests.get(url, stream=True, timeout=600)
+    # Resume offsets refer to bytes on disk, after HTTP decoding.
+    headers = {"Accept-Encoding": "identity"}
+    req = requests.get(url, headers=headers, stream=True, timeout=600)
     req.raise_for_status()
 
     # Total size in bytes.
     total_size = int(req.headers.get('content-length', 0))
+    if req.headers.get("Content-Encoding", "identity").lower() != "identity":
+        total_size = 0
     temp_path = dest_path + ".temp"
 
     if os.path.exists(dest_path):
         logger.info("target file already exists")
-        file_size = os.stat(dest_path).st_size  # File size in bytes
-        if file_size == total_size:
+        if total_size and os.stat(dest_path).st_size == total_size:
             # Download complete
             logger.info("download complete")
+            req.close()
             return dest_path
 
     if os.path.exists(temp_path):
@@ -80,9 +84,24 @@ def download_file(url: str, dest_path: str, show_progress_bars: bool = True):
         if file_size < total_size:
             # Download incomplete
             logger.info("resuming download")
-            resume_header = {'Range': f'bytes={file_size}-'}
+            resume_header = {**headers, 'Range': f'bytes={file_size}-'}
+            req.close()
             req = requests.get(url, headers=resume_header, stream=True,
-                               verify=False, allow_redirects=True, timeout=600)
+                               timeout=600)
+            if not req.ok:
+                req.close()
+                req.raise_for_status()
+            if req.headers.get("Content-Encoding", "identity").lower() != "identity":
+                req.close()
+                raise IOError("Unexpected encoding on resume")
+            if req.status_code == 200:
+                # The server ignored Range and returned the whole file.
+                file_size = 0
+            elif (req.status_code != 206 or
+                  req.headers.get("Content-Range", "").lower() !=
+                  f"bytes {file_size}-{total_size - 1}/{total_size}"):
+                req.close()
+                raise IOError("Unexpected download range")
         else:
             # Error, delete file and restart download
             logger.error("deleting file and restarting")
@@ -97,10 +116,12 @@ def download_file(url: str, dest_path: str, show_progress_bars: bool = True):
                      desc=dest_path, disable=not show_progress_bars)
     # Update progress bar to reflect how much of the file is already downloaded
     pbar.update(file_size)
-    with open(temp_path, "ab") as dest_file:
+    with req, pbar, open(temp_path, "ab" if file_size else "wb") as dest_file:
         for chunk in req.iter_content(DOWNLOAD_CHUNK_SIZE):
             dest_file.write(chunk)
             pbar.update(len(chunk))
+    if total_size and os.stat(temp_path).st_size != total_size:
+        raise IOError("Unexpected download size")
     # move temp file to target destination
     os.replace(temp_path, dest_path)
     return dest_path
