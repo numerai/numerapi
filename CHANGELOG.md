@@ -1,6 +1,11 @@
 # Changelog
 Notable changes to this project.
 
+## [Unreleased]
+- check the response when resuming a download: an error page is no longer
+  appended to the file, the download restarts if the server ignores the range,
+  and the certificate is verified as for other requests
+
 ## [3.1.2] - 2026-12-09
 - select Signals (`tournament=11`) models in `get_models()` and
   `SignalsAPI.get_models()` by `sourceTournament == 11` (falling back to

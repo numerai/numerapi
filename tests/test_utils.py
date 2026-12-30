@@ -47,6 +47,41 @@ def test_download_file(tmpdir):
     assert os.path.exists(path)
 
 
+def resume_download(tmpdir, **resume_response):
+    """Downloads a 10 byte file, of which the first 4 are already there."""
+    url = "https://someurl"
+    path = tmpdir.join("somefilepath")
+    temp_path = tmpdir.join("somefilepath.temp")
+    temp_path.write("0123")
+    responses.add(responses.GET, url, body="0123456789",
+                  auto_calculate_content_length=True)
+    responses.add(responses.GET, url, **resume_response)
+    try:
+        utils.download_file(url, str(path), show_progress_bars=False)
+    finally:
+        assert responses.calls[1].request.headers["Range"] == "bytes=4-"
+    assert path.read() == "0123456789"
+
+
+@responses.activate
+def test_download_file_resumes(tmpdir):
+    resume_download(tmpdir, body="456789", status=206)
+
+
+@responses.activate
+def test_download_file_restarts_if_server_ignores_range(tmpdir):
+    resume_download(tmpdir, body="0123456789", status=200)
+
+
+@responses.activate
+def test_download_file_resume_error(tmpdir):
+    with pytest.raises(requests.HTTPError):
+        resume_download(tmpdir, body="<Error>SlowDown</Error>", status=503)
+    # neither finished nor damaged
+    assert not tmpdir.join("somefilepath").exists()
+    assert tmpdir.join("somefilepath.temp").read() == "0123"
+
+
 @responses.activate
 def test_post_with_err_handling(caplog):
     # unreachable

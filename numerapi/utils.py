@@ -65,6 +65,7 @@ def download_file(url: str, dest_path: str, show_progress_bars: bool = True):
     # Total size in bytes.
     total_size = int(req.headers.get('content-length', 0))
     temp_path = dest_path + ".temp"
+    file_mode = "wb"
 
     if os.path.exists(dest_path):
         logger.info("target file already exists")
@@ -82,7 +83,14 @@ def download_file(url: str, dest_path: str, show_progress_bars: bool = True):
             logger.info("resuming download")
             resume_header = {'Range': f'bytes={file_size}-'}
             req = requests.get(url, headers=resume_header, stream=True,
-                               verify=False, allow_redirects=True, timeout=600)
+                               allow_redirects=True, timeout=600)
+            req.raise_for_status()
+            if req.status_code == 206:
+                file_mode = "ab"
+            else:
+                # The server sends the whole file instead of the missing part
+                logger.info("server can't resume, restarting download")
+                file_size = 0
         else:
             # Error, delete file and restart download
             logger.error("deleting file and restarting")
@@ -97,7 +105,7 @@ def download_file(url: str, dest_path: str, show_progress_bars: bool = True):
                      desc=dest_path, disable=not show_progress_bars)
     # Update progress bar to reflect how much of the file is already downloaded
     pbar.update(file_size)
-    with open(temp_path, "ab") as dest_file:
+    with open(temp_path, file_mode) as dest_file:
         for chunk in req.iter_content(DOWNLOAD_CHUNK_SIZE):
             dest_file.write(chunk)
             pbar.update(len(chunk))
