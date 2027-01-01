@@ -296,6 +296,34 @@ def stake_increase(nmr, model_id, tournament=DEFAULT_TOURNAMENT):
 
 
 @cli.command()
+@tournament_option
+def v3_stake_config(tournament=DEFAULT_TOURNAMENT):
+    """Get the staking v3 contract configuration."""
+    api = _get_api(tournament)
+    click.echo(prettify(api.v3_stake_config()))
+
+
+@cli.command()
+@click.argument("round_id")
+@tournament_option
+def v3_stake_round(round_id, tournament=DEFAULT_TOURNAMENT):
+    """Get the staking v3 status of a round."""
+    api = _get_api(tournament)
+    click.echo(prettify(api.v3_stake_round(round_id)))
+
+
+@cli.command()
+@click.argument("round_id")
+@click.argument("model_id")
+@click.argument("staker")
+@tournament_option
+def v3_stake_claim(round_id, model_id, staker, tournament=DEFAULT_TOURNAMENT):
+    """Get the staking v3 claim proof of a model and staker."""
+    api = _get_api(tournament)
+    click.echo(prettify(api.v3_stake_claim(round_id, model_id, staker)))
+
+
+@cli.command()
 def version():
     """Installed numerapi version."""
     print(numerapi.__version__)
